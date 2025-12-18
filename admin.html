@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NMN Admin Panel</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            margin-bottom: 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-item:hover, .menu-item.active {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .main-content {
+            margin-left: 260px;
+            flex: 1;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            color: #333;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th, .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .table th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .badge-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-completed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-cancelled {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 2000;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #10b981;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 80px;
+                padding: 15px 10px;
+            }
+
+            .main-content {
+                margin-left: 80px;
+                padding: 15px;
+            }
+
+            .menu-item span {
+                display: none;
+            }
+
+            .logo span {
+                display: none;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+                <span>Admin Panel</span>
+            </div>
+            
+            <div class="menu-item active" data-section="dashboard">
+                <i class="fas fa-home"></i>
+                <span>Dashboard</span>
+            </div>
+            <div class="menu-item" data-section="orders">
+                <i class="fas fa-shopping-bag"></i>
+                <span>Orders</span>
+            </div>
+            <div class="menu-item" data-section="recharges">
+                <i class="fas fa-credit-card"></i>
+                <span>Recharges</span>
+            </div>
+            <div class="menu-item" data-section="users">
+                <i class="fas fa-users"></i>
+                <span>Users</span>
+            </div>
+            <div class="menu-item" data-section="packages">
+                <i class="fas fa-gem"></i>
+                <span>Packages</span>
+            </div>
+            <div class="menu-item" data-section="banners">
+                <i class="fas fa-images"></i>
+                <span>Banners</span>
+            </div>
+            <div class="menu-item" data-section="settings">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </div>
+            <div class="menu-item" data-section="support">
+                <i class="fas fa-headset"></i>
+                <span>Support Tickets</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <h1 id="page-title">Dashboard</h1>
+                <button class="logout-btn" id="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div class="section active" id="dashboard-section">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #dbeafe; color: #2563eb;">
+                            <i class="fas fa-shopping-bag"></i>
+                        </div>
+                        <div class="stat-value" id="total-orders">0</div>
+                        <div class="stat-label">Total Orders</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #d1fae5; color: #10b981;">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-value" id="completed-orders">0</div>
+                        <div class="stat-label">Completed Orders</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #fef3c7; color: #f59e0b;">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-value" id="pending-orders">0</div>
+                        <div class="stat-label">Pending Orders</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #e0e7ff; color: #6366f1;">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-value" id="total-users">0</div>
+                        <div class="stat-label">Total Users</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Recent Orders</h3>
+                    </div>
+                    <div id="recent-orders-table"></div>
+                </div>
+            </div>
+
+            <!-- Orders Section -->
+            <div class="section" id="orders-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">All Orders</h3>
+                        <div>
+                            <select id="order-filter" class="form-control" style="width: auto; display: inline-block;">
+                                <option value="all">All Orders</option>
+                                <option value="pending">Pending</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="orders-table"></div>
+                </div>
+            </div>
+
+            <!-- Recharges Section -->
+            <div class="section" id="recharges-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Recharge Requests</h3>
+                    </div>
+                    <div id="recharges-table"></div>
+                </div>
+            </div>
+
+            <!-- Users Section -->
+            <div class="section" id="users-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">All Users</h3>
+                    </div>
+                    <div id="users-table"></div>
+                </div>
+            </div>
+
+            <!-- Packages Section -->
+            <div class="section" id="packages-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Diamond Packages</h3>
+                        <button class="btn btn-primary" id="add-package-btn">
+                            <i class="fas fa-plus"></i> Add Package
+                        </button>
+                    </div>
+                    <div id="packages-table"></div>
+                </div>
+            </div>
+
+            <!-- Banners Section -->
+            <div class="section" id="banners-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Banner Management</h3>
+                        <button class="btn btn-primary" id="add-banner-btn">
+                            <i class="fas fa-plus"></i> Add Banner
+                        </button>
+                    </div>
+                    <div id="banners-table"></div>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div class="section" id="settings-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Payment Methods</h3>
+                    </div>
+                    <form id="payment-settings-form">
+                        <div class="form-group">
+                            <label class="form-label">bKash Number</label>
+                            <input type="text" class="form-control" id="bkash-number" placeholder="01XXXXXXXXX">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">bKash Note</label>
+                            <input type="text" class="form-control" id="bkash-note" placeholder="Send Money">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="bkash-active"> bKash Active
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Nagad Number</label>
+                            <input type="text" class="form-control" id="nagad-number" placeholder="01XXXXXXXXX">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Nagad Note</label>
+                            <input type="text" class="form-control" id="nagad-note" placeholder="Send Money">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="nagad-active"> Nagad Active
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Rocket Number</label>
+                            <input type="text" class="form-control" id="rocket-number" placeholder="01XXXXXXXXX">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Rocket Note</label>
+                            <input type="text" class="form-control" id="rocket-note" placeholder="Send Money">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="rocket-active"> Rocket Active
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Save Payment Settings
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Notification Message</h3>
+                    </div>
+                    <form id="notification-form">
+                        <div class="form-group">
+                            <label class="form-label">Notification Message</label>
+                            <input type="text" class="form-control" id="notification-message" placeholder="Enter notification message">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="notification-active"> Show Notification
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Save Notification
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Support Links</h3>
+                    </div>
+                    <form id="support-links-form">
+                        <div class="form-group">
+                            <label class="form-label">WhatsApp Link</label>
+                            <input type="text" class="form-control" id="whatsapp-link" placeholder="https://wa.me/...">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Telegram Link</label>
+                            <input type="text" class="form-control" id="telegram-link" placeholder="https://t.me/...">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Messenger Link</label>
+                            <input type="text" class="form-control" id="messenger-link" placeholder="https://m.me/...">
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Save Support Links
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Support Tickets Section -->
+            <div class="section" id="support-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Support Tickets</h3>
+                    </div>
+                    <div id="support-tickets-table"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Package Modal -->
+    <div id="package-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="package-modal-title">Add Package</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="package-form">
+                <input type="hidden" id="package-id">
+                <div class="form-group">
+                    <label class="form-label">Package Name</label>
+                    <input type="text" class="form-control" id="package-name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Diamonds</label>
+                    <input type="number" class="form-control" id="package-diamonds" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Price (৳)</label>
+                    <input type="number" class="form-control" id="package-price" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Badge (Optional)</label>
+                    <input type="text" class="form-control" id="package-badge" placeholder="e.g., Popular, Best Value">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="package-popular"> Popular Package
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="package-active" checked> Active
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save"></i> Save Package
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Banner Modal -->
+    <div id="banner-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="banner-modal-title">Add Banner</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="banner-form">
+                <input type="hidden" id="banner-id">
+                <div class="form-group">
+                    <label class="form-label">Banner Title</label>
+                    <input type="text" class="form-control" id="banner-title" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-control" id="banner-description">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Button Text</label>
+                    <input type="text" class="form-control" id="banner-button" value="Shop Now">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Background CSS</label>
+                    <input type="text" class="form-control" id="banner-background" value="linear-gradient(135deg, #667eea, #764ba2)">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="banner-active" checked> Active
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save"></i> Save Banner
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCNIxpMQVi1zIx_KYfZ-ZnnDc4rwUOEFdc",
+            authDomain: "nmn-gaming-x.firebaseapp.com",
+            databaseURL: "https://nmn-gaming-x-default-rtdb.firebaseio.com",
+            projectId: "nmn-gaming-x",
+            storageBucket: "nmn-gaming-x.firebasestorage.app",
+            messagingSenderId: "787477473315",
+            appId: "1:787477473315:web:45dd79ad4e463f2667e996"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        // Check if admin is logged in
+        auth.onAuthStateChanged((user) => {
+            if (!user) {
+                window.location.href = 'admin-login.html';
+            } else {
+                loadDashboard();
+            }
+        });
+
+        // Navigation
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+                this.classList.add('active');
+                
+                const section = this.getAttribute('data-section');
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.getElementById(`${section}-section`).classList.add('active');
+                
+                document.getElementById('page-title').textContent = this.textContent.trim();
+                
+                loadSection(section);
+            });
+        });
+
+        function loadSection(section) {
+            switch(section) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'orders':
+                    loadOrders();
+                    break;
+                case 'recharges':
+                    loadRecharges();
+                    break;
+                case 'users':
+                    loadUsers();
+                    break;
+                case 'packages':
+                    loadPackages();
+                    break;
+                case 'banners':
+                    loadBanners();
+                    break;
+                case 'settings':
+                    loadSettings();
+                    break;
+                case 'support':
+                    loadSupportTickets();
+                    break;
+            }
+        }
+
+        // Load Dashboard
+        function loadDashboard() {
+            db.ref('orders').on('value', (snapshot) => {
+                const orders = snapshot.val() || {};
+                let total = 0, completed = 0, pending = 0;
+                
+                Object.values(orders).forEach(order => {
+                    total++;
+                    if (order.status === 'completed') completed++;
+                    if (order.status === 'pending') pending++;
+                });
+                
+                document.getElementById('total-orders').textContent = total;
+                document.getElementById('completed-orders').textContent = completed;
+                document.getElementById('pending-orders').textContent = pending;
+                
+                loadRecentOrders(orders);
+            });
+
+            db.ref('users').on('value', (snapshot) => {
+                const users = snapshot.val() || {};
+                document.getElementById('total-users').textContent = Object.keys(users).length;
+            });
+        }
+
+        function loadRecentOrders(allOrders) {
+            const orders = Object.entries(allOrders).slice(-10).reverse();
+            let html = '<table class="table"><thead><tr><th>Order ID</th><th>Package</th><th>User</th><th>Price</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+            
+            orders.forEach(([id, order]) => {
+                html += `
+                    <tr>
+                        <td>${id.substr(0, 8)}</td>
+                        <td>${order.packageName}</td>
+                        <td>${order.userId.substr(0, 8)}</td>
+                        <td>৳${order.price}</td>
+                        <td><span class="badge badge-${order.status}">${order.status}</span></td>
+                        <td>
+                            <button class="btn btn-success" onclick="updateOrderStatus('${id}', 'completed')">Complete</button>
+                            <button class="btn btn-danger" onclick="updateOrderStatus('${id}', 'cancelled')">Cancel</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            document.getElementById('recent-orders-table').innerHTML = html;
+        }
+
+        // Load Orders
+        function loadOrders() {
+            db.ref('orders').on('value', (snapshot) => {
+                const orders = snapshot.val() || {};
+                let html = '<table class="table"><thead><tr><th>Order ID</th><th>Package</th><th>Diamonds</th><th>Price</th><th>Game UID</th><th>Payment</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+                
+                Object.entries(orders).reverse().forEach(([id, order]) => {
+                    const date = new Date(order.createdAt).toLocaleString();
+                    html += `
+                        <tr>
+                            <td>${id.substr(0, 8)}</td>
+                            <td>${order.packageName}</td>
+                            <td>${order.diamonds}</td>
+                            <td>৳${order.price}</td>
+                            <td>${order.gameUID}</td>
+                            <td>${order.paymentMethod}</td>
+                            <td><span class="badge badge-${order.status}">${order.status}</span></td>
+                            <td>${date}</td>
+                            <td>
+                                ${order.status === 'pending' ? `
+                                    <button class="btn btn-success" onclick="updateOrderStatus('${id}', 'completed')">Complete</button>
+                                    <button class="btn btn-danger" onclick="updateOrderStatus('${id}', 'cancelled')">Cancel</button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('orders-table').innerHTML = html;
+            });
+        }
+
+        // Update Order Status
+        function updateOrderStatus(orderId, status) {
+            if (confirm(`Are you sure you want to ${status} this order?`)) {
+                db.ref(`orders/${orderId}`).update({ status: status })
+                    .then(() => {
+                        showToast(`Order ${status} successfully!`);
+                        loadOrders();
+                    })
+                    .catch((error) => {
+                        showToast(error.message, 'error');
+                    });
+            }
+        }
+
+        // Load Recharges
+        function loadRecharges() {
+            db.ref('recharges').on('value', (snapshot) => {
+                const recharges = snapshot.val() || {};
+                let html = '<table class="table"><thead><tr><th>Request ID</th><th>User ID</th><th>Amount</th><th>Method</th><th>TXN ID</th><th>Phone</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+                
+                Object.entries(recharges).reverse().forEach(([id, recharge]) => {
+                    const date = new Date(recharge.createdAt).toLocaleString();
+                    html += `
+                        <tr>
+                            <td>${id.substr(0, 8)}</td>
+                            <td>${recharge.userId.substr(0, 8)}</td>
+                            <td>৳${recharge.amount}</td>
+                            <td>${recharge.method}</td>
+                            <td>${recharge.txnId}</td>
+                            <td>${recharge.phone || 'N/A'}</td>
+                            <td><span class="badge badge-${recharge.status}">${recharge.status}</span></td>
+                            <td>${date}</td>
+                            <td>
+                                ${recharge.status === 'pending' ? `
+                                    <button class="btn btn-success" onclick="approveRecharge('${id}', '${recharge.userId}', ${recharge.amount})">Approve</button>
+                                    <button class="btn btn-danger" onclick="rejectRecharge('${id}')">Reject</button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('recharges-table').innerHTML = html;
+            });
+        }
+
+        // Approve Recharge
+        function approveRecharge(rechargeId, userId, amount) {
+            if (confirm(`Approve recharge of ৳${amount}?`)) {
+                db.ref(`users/${userId}/balance`).once('value').then((snapshot) => {
+                    const currentBalance = snapshot.val() || 0;
+                    const newBalance = currentBalance + amount;
+                    
+                    return db.ref(`users/${userId}`).update({ balance: newBalance });
+                }).then(() => {
+                    return db.ref(`recharges/${rechargeId}`).update({ status: 'completed' });
+                }).then(() => {
+                    showToast('Recharge approved successfully!');
+                    loadRecharges();
+                }).catch((error) => {
+                    showToast(error.message, 'error');
+                });
+            }
+        }
+
+        // Reject Recharge
+        function rejectRecharge(rechargeId) {
+            if (confirm('Reject this recharge request?')) {
+                db.ref(`recharges/${rechargeId}`).update({ status: 'cancelled' })
+                    .then(() => {
+                        showToast('Recharge rejected!');
+                        loadRecharges();
+                    })
+                    .catch((error) => {
+                        showToast(error.message, 'error');
+                    });
+            }
+        }
+
+        // Load Users
+        function loadUsers() {
+            db.ref('users').on('value', (snapshot) => {
+                const users = snapshot.val() || {};
+                let html = '<table class="table"><thead><tr><th>User ID</th><th>Name</th><th>Email</th><th>Balance</th><th>Joined</th><th>Action</th></tr></thead><tbody>';
+                
+                Object.entries(users).forEach(([id, user]) => {
+                    const date = new Date(user.createdAt).toLocaleDateString();
+                    html += `
+                        <tr>
+                            <td>${id.substr(0, 12)}</td>
+                            <td>${user.name || 'N/A'}</td>
+                            <td>${user.email}</td>
+                            <td>৳${(user.balance || 0).toFixed(2)}</td>
+                            <td>${date}</td>
+                            <td>
+                                <button class="btn btn-primary" onclick="editUserBalance('${id}', ${user.balance || 0}, '${user.name}')">Edit Balance</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('users-table').innerHTML = html;
+            });
+        }
+
+        // Edit User Balance
+        function editUserBalance(userId, currentBalance, userName) {
+            const newBalance = prompt(`Edit balance for ${userName}\nCurrent Balance: ৳${currentBalance}\n\nEnter new balance:`);
+            
+            if (newBalance !== null && !isNaN(newBalance)) {
+                db.ref(`users/${userId}`).update({ balance: parseFloat(newBalance) })
+                    .then(() => {
+                        showToast('Balance updated successfully!');
+                        loadUsers();
+                    })
+                    .catch((error) => {
+                        showToast(error.message, 'error');
+                    });
+            }
+        }
+
+        // Load Packages
+        function loadPackages() {
+            db.ref('packages').on('value', (snapshot) => {
+                const packages = snapshot.val() || {};
+                let html = '<table class="table"><thead><tr><th>Name</th><th>Diamonds</th><th>Price</th><th>Badge</th><th>Popular</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+                
+                Object.entries(packages).forEach(([id, pkg]) => {
+                    html += `
+                        <tr>
+                            <td>${pkg.name}</td>
+                            <td>${pkg.diamonds}</td>
+                            <td>৳${pkg.price}</td>
+                            <td>${pkg.badge || '-'}</td>
+                            <td>${pkg.popular ? 'Yes' : 'No'}</td>
+                            <td><span class="badge ${pkg.active ? 'badge-completed' : 'badge-cancelled'}">${pkg.active ? 'Active' : 'Inactive'}</span></td>
+                            <td>
+                                <button class="btn btn-warning" onclick="editPackage('${id}')">Edit</button>
+                                <button class="btn btn-danger" onclick="deletePackage('${id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('packages-table').innerHTML = html;
+            });
+        }
+
+        // Add Package
+        document.getElementById('add-package-btn').addEventListener('click', () => {
+            document.getElementById('package-modal-title').textContent = 'Add Package';
+            document.getElementById('package-form').reset();
+            document.getElementById('package-id').value = '';
+            document.getElementById('package-active').checked = true;
+            document.getElementById('package-modal').style.display = 'flex';
+        });
+
+        // Package Form Submit
+        document.getElementById('package-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const packageData = {
+                name: document.getElementById('package-name').value,
+                diamonds: parseInt(document.getElementById('package-diamonds').value),
+                price: parseFloat(document.getElementById('package-price').value),
+                badge: document.getElementById('package-badge').value,
+                popular: document.getElementById('package-popular').checked,
+                active: document.getElementById('package-active').checked
+            };
+            
+            const packageId = document.getElementById('package-id').value;
+            
+            if (packageId) {
+                db.ref(`packages/${packageId}`).update(packageData)
+                    .then(() => {
+                        showToast('Package updated successfully!');
+                        document.getElementById('package-modal').style.display = 'none';
+                        loadPackages();
+                    });
+            } else {
+                db.ref('packages').push(packageData)
+                    .then(() => {
+                        showToast('Package added successfully!');
+                        document.getElementById('package-modal').style.display = 'none';
+                        loadPackages();
+                    });
+            }
+        });
+
+        // Edit Package
+        function editPackage(packageId) {
+            db.ref(`packages/${packageId}`).once('value').then((snapshot) => {
+                const pkg = snapshot.val();
+                document.getElementById('package-modal-title').textContent = 'Edit Package';
+                document.getElementById('package-id').value = packageId;
+                document.getElementById('package-name').value = pkg.name;
+                document.getElementById('package-diamonds').value = pkg.diamonds;
+                document.getElementById('package-price').value = pkg.price;
+                document.getElementById('package-badge').value = pkg.badge || '';
+                document.getElementById('package-popular').checked = pkg.popular;
+                document.getElementById('package-active').checked = pkg.active;
+                document.getElementById('package-modal').style.display = 'flex';
+            });
+        }
+
+        // Delete Package
+        function deletePackage(packageId) {
+            if (confirm('Are you sure you want to delete this package?')) {
+                db.ref(`packages/${packageId}`).remove()
+                    .then(() => {
+                        showToast('Package deleted successfully!');
+                        loadPackages();
+                    });
+            }
+        }
+
+        // Load Banners
+        function loadBanners() {
+            db.ref('settings/banners').on('value', (snapshot) => {
+                const banners = snapshot.val() || {};
+                let html = '<table class="table"><thead><tr><th>Title</th><th>Description</th><th>Button Text</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+                
+                Object.entries(banners).forEach(([id, banner]) => {
+                    html += `
+                        <tr>
+                            <td>${banner.title}</td>
+                            <td>${banner.description || '-'}</td>
+                            <td>${banner.buttonText || 'Shop Now'}</td>
+                            <td><span class="badge ${banner.active ? 'badge-completed' : 'badge-cancelled'}">${banner.active ? 'Active' : 'Inactive'}</span></td>
+                            <td>
+                                <button class="btn btn-warning" onclick="editBanner('${id}')">Edit</button>
+                                <button class="btn btn-danger" onclick="deleteBanner('${id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('banners-table').innerHTML = html;
+            });
+        }
+
+        // Add Banner
+        document.getElementById('add-banner-btn').addEventListener('click', () => {
+            document.getElementById('banner-modal-title').textContent = 'Add Banner';
+            document.getElementById('banner-form').reset();
+            document.getElementById('banner-id').value = '';
+            document.getElementById('banner-active').checked = true;
+            document.getElementById('banner-modal').style.display = 'flex';
+        });
+
+        // Banner Form Submit
+        document.getElementById('banner-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const bannerData = {
+                title: document.getElementById('banner-title').value,
+                description: document.getElementById('banner-description').value,
+                buttonText: document.getElementById('banner-button').value,
+                background: document.getElementById('banner-background').value,
+                active: document.getElementById('banner-active').checked
+            };
+            
+            const bannerId = document.getElementById('banner-id').value;
+            
+            if (bannerId) {
+                db.ref(`settings/banners/${bannerId}`).update(bannerData)
+                    .then(() => {
+                        showToast('Banner updated successfully!');
+                        document.getElementById('banner-modal').style.display = 'none';
+                        loadBanners();
+                    });
+            } else {
+                db.ref('settings/banners').push(bannerData)
+                    .then(() => {
+                        showToast('Banner added successfully!');
+                        document.getElementById('banner-modal').style.display = 'none';
+                        loadBanners();
+                    });
+            }
+        });
+
+        // Edit Banner
+        function editBanner(bannerId) {
+            db.ref(`settings/banners/${bannerId}`).once('value').then((snapshot) => {
+                const banner = snapshot.val();
+                document.getElementById('banner-modal-title').textContent = 'Edit Banner';
+                document.getElementById('banner-id').value = bannerId;
+                document.getElementById('banner-title').value = banner.title;
+                document.getElementById('banner-description').value = banner.description || '';
+                document.getElementById('banner-button').value = banner.buttonText || 'Shop Now';
+                document.getElementById('banner-background').value = banner.background || 'linear-gradient(135deg, #667eea, #764ba2)';
+                document.getElementById('banner-active').checked = banner.active;
+                document.getElementById('banner-modal').style.display = 'flex';
+            });
+        }
+
+        // Delete Banner
+        function deleteBanner(bannerId) {
+            if (confirm('Are you sure you want to delete this banner?')) {
+                db.ref(`settings/banners/${bannerId}`).remove()
+                    .then(() => {
+                        showToast('Banner deleted successfully!');
+                        loadBanners();
+                    });
+            }
+        }
+
+        // Load Settings
+        function loadSettings() {
+            // Load Payment Methods
+            db.ref('settings/paymentMethods').once('value').then((snapshot) => {
+                const methods = snapshot.val() || {};
+                
+                if (methods.bkash) {
+                    document.getElementById('bkash-number').value = methods.bkash.number || '';
+                    document.getElementById('bkash-note').value = methods.bkash.note || '';
+                    document.getElementById('bkash-active').checked = methods.bkash.active || false;
+                }
+                
+                if (methods.nagad) {
+                    document.getElementById('nagad-number').value = methods.nagad.number || '';
+                    document.getElementById('nagad-note').value = methods.nagad.note || '';
+                    document.getElementById('nagad-active').checked = methods.nagad.active || false;
+                }
+                
+                if (methods.rocket) {
+                    document.getElementById('rocket-number').value = methods.rocket.number || '';
+                    document.getElementById('rocket-note').value = methods.rocket.note || '';
+                    document.getElementById('rocket-active').checked = methods.rocket.active || false;
+                }
+            });
+
+            // Load Notification
+            db.ref('settings/notification').once('value').then((snapshot) => {
+                const notification = snapshot.val() || {};
+                document.getElementById('notification-message').value = notification.message || '';
+                document.getElementById('notification-active').checked = notification.active || false;
+            });
+
+            // Load Support Links
+            db.ref('settings/supportLinks').once('value').then((snapshot) => {
+                const links = snapshot.val() || {};
+                document.getElementById('whatsapp-link').value = links.whatsapp || '';
+                document.getElementById('telegram-link').value = links.telegram || '';
+                document.getElementById('messenger-link').value = links.messenger || '';
+            });
+        }
+
+        // Save Payment Settings
+        document.getElementById('payment-settings-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const paymentMethods = {
+                bkash: {
+                    number: document.getElementById('bkash-number').value,
+                    note: document.getElementById('bkash-note').value,
+                    active: document.getElementById('bkash-active').checked
+                },
+                nagad: {
+                    number: document.getElementById('nagad-number').value,
+                    note: document.getElementById('nagad-note').value,
+                    active: document.getElementById('nagad-active').checked
+                },
+                rocket: {
+                    number: document.getElementById('rocket-number').value,
+                    note: document.getElementById('rocket-note').value,
+                    active: document.getElementById('rocket-active').checked
+                }
+            };
+            
+            db.ref('settings/paymentMethods').set(paymentMethods)
+                .then(() => {
+                    showToast('Payment settings saved successfully!');
+                });
+        });
+
+        // Save Notification
+        document.getElementById('notification-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const notification = {
+                message: document.getElementById('notification-message').value,
+                active: document.getElementById('notification-active').checked
+            };
+            
+            db.ref('settings/notification').set(notification)
+                .then(() => {
+                    showToast('Notification saved successfully!');
+                });
+        });
+
+        // Save Support Links
+        document.getElementById('support-links-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const supportLinks = {
+                whatsapp: document.getElementById('whatsapp-link').value,
+                telegram: document.getElementById('telegram-link').value,
+                messenger: document.getElementById('messenger-link').value
+            };
+            
+            db.ref('settings/supportLinks').set(supportLinks)
+                .then(() => {
+                    showToast('Support links saved successfully!');
+                });
+        });
+
+        // Load Support Tickets
+        function loadSupportTickets() {
+            db.ref('supportTickets').on('value', (snapshot) => {
+                const tickets = snapshot.val() || {};
+                let html = '<table class="table"><thead><tr><th>Ticket ID</th><th>User Email</th><th>Subject</th><th>Message</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+                
+                Object.entries(tickets).reverse().forEach(([id, ticket]) => {
+                    const date = new Date(ticket.createdAt).toLocaleString();
+                    html += `
+                        <tr>
+                            <td>${id.substr(0, 8)}</td>
+                            <td>${ticket.userEmail}</td>
+                            <td>${ticket.subject}</td>
+                            <td>${ticket.message.substr(0, 50)}...</td>
+                            <td><span class="badge ${ticket.status === 'open' ? 'badge-pending' : 'badge-completed'}">${ticket.status}</span></td>
+                            <td>${date}</td>
+                            <td>
+                                ${ticket.status === 'open' ? `
+                                    <button class="btn btn-success" onclick="closeTicket('${id}')">Close</button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('support-tickets-table').innerHTML = html;
+            });
+        }
+
+        // Close Ticket
+        function closeTicket(ticketId) {
+            if (confirm('Mark this ticket as closed?')) {
+                db.ref(`supportTickets/${ticketId}`).update({ status: 'closed' })
+                    .then(() => {
+                        showToast('Ticket closed successfully!');
+                        loadSupportTickets();
+                    });
+            }
+        }
+
+        // Close Modals
+        document.querySelectorAll('.close-modal').forEach(btn => {
+            btn.addEventListener('click', function() {
+                this.closest('.modal').style.display = 'none';
+            });
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal')) {
+                e.target.style.display = 'none';
+            }
+        });
+
+        // Logout
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            if (confirm('Are you sure you want to logout?')) {
+                auth.signOut().then(() => {
+                    window.location.reload();
+                });
+            }
+        });
+
+        // Toast Function
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = type === 'error' ? '#ef4444' : '#10b981';
+            toast.style.display = 'block';
+            
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        // Order Filter
+        document.getElementById('order-filter').addEventListener('change', function() {
+            const filter = this.value;
+            
+            db.ref('orders').once('value').then((snapshot) => {
+                const orders = snapshot.val() || {};
+                let html = '<table class="table"><thead><tr><th>Order ID</th><th>Package</th><th>Diamonds</th><th>Price</th><th>Game UID</th><th>Payment</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+                
+                Object.entries(orders).reverse().forEach(([id, order]) => {
+                    if (filter === 'all' || order.status === filter) {
+                        const date = new Date(order.createdAt).toLocaleString();
+                        html += `
+                            <tr>
+                                <td>${id.substr(0, 8)}</td>
+                                <td>${order.packageName}</td>
+                                <td>${order.diamonds}</td>
+                                <td>৳${order.price}</td>
+                                <td>${order.gameUID}</td>
+                                <td>${order.paymentMethod}</td>
+                                <td><span class="badge badge-${order.status}">${order.status}</span></td>
+                                <td>${date}</td>
+                                <td>
+                                    ${order.status === 'pending' ? `
+                                        <button class="btn btn-success" onclick="updateOrderStatus('${id}', 'completed')">Complete</button>
+                                        <button class="btn btn-danger" onclick="updateOrderStatus('${id}', 'cancelled')">Cancel</button>
+                                    ` : ''}
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('orders-table').innerHTML = html;
+            });
+        });
+    </script>
+</body>
+</html>
